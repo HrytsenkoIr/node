@@ -1,0 +1,14 @@
+{
+  "name": "lab1-asynkhronka",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "~5.9"
+  }
+}
