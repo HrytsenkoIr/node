@@ -1,0 +1,25 @@
+{
+  "name": "lab2-jest-testy",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/main.js",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~5.9"
+  },
+  "overrides": {
+    "glob": "^15.0.3",
+    "minimatch": "^11.0.13",
+    "test-exclude": "^8.0.0"
+  }
+}
