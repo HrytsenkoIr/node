@@ -1,0 +1,89 @@
+name: Lab 6
+
+on:
+  push:
+    paths: ['lab6/**', '.github/workflows/lab6.yml']
+  pull_request:
+    paths: ['lab6/**', '.github/workflows/lab6.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MONGOMS_VERSION: '8.0.12'
+  MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.mongodb-binaries
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: lab6/package-lock.json
+      - run: npm ci
+        env:
+          MONGOMS_DISABLE_POSTINSTALL: '1'
+      - run: npm run build
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lab6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: lab6/package-lock.json
+      - uses: actions/cache@v4
+        with:
+          path: .mongodb-binaries
+          key: mongo-${{ runner.os }}-${{ runner.arch }}-${{ env.MONGOMS_VERSION }}
+      - run: npm ci
+      - run: npm run test:coverage
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    concurrency: clever-production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g clever-tools@5.8.0
+      - name: Deploy lab6 to Clever Cloud
+        env:
+          CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+          CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ "$(git ls-tree -d --name-only HEAD | grep -E '^lab[0-9]+$' | sort -V | tail -1)" != lab6 ]]; then exit 0; fi
+          remote=$(jq -r '.apps[0].deploy_url' lab6/.clever.json)
+          [[ "$remote" == 'https://push-n3-par-clevercloud-customers.services.clever-cloud.com/app_9e3c113d-dac7-4990-b304-30b7c8a9b9d9.git' ]]
+          git -c credential.helper='!f() { if [ "$1" = get ]; then echo "username=$CLEVER_TOKEN"; echo "password=$CLEVER_SECRET"; fi; }; f' fetch --no-tags "$remote" master
+          tree=$(git rev-parse HEAD:lab6)
+          if [[ "$tree" != "$(git rev-parse 'FETCH_HEAD^{tree}')" ]]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            release=$(git commit-tree "$tree" -p FETCH_HEAD -m "Deploy lab6 from $GITHUB_SHA")
+            git switch -c release "$release"
+            clever deploy --quiet
+          fi
+          curl -fsS --retry 4 https://hrytsenko-ipz244-api.cleverapps.io/health | jq -e '.name == "lab6-komora-cloud" and .db == "connected"'
+
