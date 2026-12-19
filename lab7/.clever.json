@@ -1,0 +1,12 @@
+{
+  "apps": [
+    {
+      "app_id": "app_9e3c113d-dac7-4990-b304-30b7c8a9b9d9",
+      "org_id": "user_abd58125-f05b-41b2-bb49-85a11d32ec44",
+      "deploy_url": "https://push-n3-par-clevercloud-customers.services.clever-cloud.com/app_9e3c113d-dac7-4990-b304-30b7c8a9b9d9.git",
+      "git_ssh_url": "git+ssh://git@push-n3-par-clevercloud-customers.services.clever-cloud.com/app_9e3c113d-dac7-4990-b304-30b7c8a9b9d9.git",
+      "name": "hrytsenko-ipz244-api",
+      "alias": "hrytsenko-ipz244-api"
+    }
+  ]
+}
